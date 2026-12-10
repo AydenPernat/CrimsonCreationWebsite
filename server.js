@@ -3,6 +3,13 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { scoreContactRequest } = require('./spam-filter.cjs');
+const SPAM_KEEP_MS = 30 * 24 * 60 * 60 * 1000; // suspected spam is deleted after 30 days
+function pruneSpam(data) {
+    const spam = Array.isArray(data.spamRequests) ? data.spamRequests : [];
+    const kept = spam.filter(item => Date.now() - new Date(item.createdAt).getTime() < SPAM_KEEP_MS);
+    data.spamRequests = kept;
+    return kept.length !== spam.length;
+}
 
 try {
     fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/).forEach(line => {
@@ -735,7 +742,7 @@ api('post', '/api/contact', async (request, response) => {
         createdAt: new Date().toISOString()
     };
     if (isRevision) revisionAccount.revisions = revisionBalance(revisionAccount) - 1;
-    if (verdict.spam) data.spamRequests = [{ ...contactRequest, spamScore: verdict.score, spamReasons: verdict.reasons }, ...(data.spamRequests || [])].slice(0, 100);
+    if (verdict.spam) { pruneSpam(data); data.spamRequests = [{ ...contactRequest, spamScore: verdict.score, spamReasons: verdict.reasons }, ...data.spamRequests].slice(0, 500); }
     else data.contactRequests.push(contactRequest);
     writeData(data);
     const revisionResult = isRevision ? { revisions: revisionAccount.revisions } : {};
@@ -789,11 +796,36 @@ api('post', '/api/contact', async (request, response) => {
 api('get', '/api/contact-requests', (request, response) => {
     if (!requireAccount(request, response, true)) return;
     const data = readData();
+    if (pruneSpam(data)) writeData(data);
     response.json({ requests: (data.contactRequests || []).map(item => ({
         ...item,
         progress: Number.isFinite(Number(item.progress)) ? Math.max(0, Math.min(100, Number(item.progress))) : 0,
         notifications: Array.isArray(item.notifications) ? item.notifications : []
-    })).sort((first, second) => new Date(first.createdAt) - new Date(second.createdAt)) });
+    })).sort((first, second) => new Date(first.createdAt) - new Date(second.createdAt)),
+    spam: data.spamRequests.map(item => ({ ...item, expiresAt: new Date(new Date(item.createdAt).getTime() + SPAM_KEEP_MS).toISOString() }))
+        .sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt)) });
+});
+
+// Spam tab: move a message that was wrongly flagged into Pending
+api('post', '/api/spam-requests/:id/restore', (request, response) => {
+    if (!requireAccount(request, response, true)) return;
+    const data = readData();
+    const spam = data.spamRequests || [];
+    const item = spam.find(entry => entry.id === request.params.id);
+    if (!item) return response.status(404).json({ error: 'Spam message not found.' });
+    const { spamScore, spamReasons, ...restored } = item;
+    data.spamRequests = spam.filter(entry => entry !== item);
+    data.contactRequests = [...(data.contactRequests || []), { ...restored, status: 'pending' }];
+    writeData(data);
+    response.json({ ok: true });
+});
+
+api('delete', '/api/spam-requests', (request, response) => {
+    if (!requireAccount(request, response, true)) return;
+    const data = readData();
+    data.spamRequests = [];
+    writeData(data);
+    response.json({ ok: true });
 });
 
 api('get', '/api/my-workspace', (request, response) => {
@@ -842,9 +874,12 @@ api('delete', '/api/contact-requests/:id', (request, response) => {
     if (!requireAccount(request, response, true)) return;
     const data = readData();
     const requests = data.contactRequests || [];
+    const spam = data.spamRequests || [];
     const nextRequests = requests.filter(item => item.id !== request.params.id);
-    if (nextRequests.length === requests.length) return response.status(404).json({ error: 'Request not found.' });
+    const nextSpam = spam.filter(item => item.id !== request.params.id);
+    if (nextRequests.length === requests.length && nextSpam.length === spam.length) return response.status(404).json({ error: 'Request not found.' });
     data.contactRequests = nextRequests;
+    data.spamRequests = nextSpam;
     writeData(data);
     response.json({ ok: true });
 });

@@ -3437,3 +3437,13 @@ input:autofill { background: #161010; color: #f6f1ef; }
     .hero-panel .panel-stack { display: none; }
 }
 .addon-price { margin-top: 12px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.05rem; color: var(--red-2); }
+
+/* ---------- Admin: Spam tab ---------- */
+.request-tabs { flex-wrap: wrap; }
+.request-tab-spam[aria-selected="true"] { border-color: var(--red); background: rgba(225, 6, 27, 0.18); }
+.spam-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0 4px; padding: 14px 16px; border: 1px dashed rgba(225, 6, 27, 0.4); border-radius: var(--radius-sm); background: rgba(225, 6, 27, 0.06); }
+.spam-toolbar[hidden] { display: none; }
+.spam-toolbar p { margin: 0; font-size: .88rem; color: var(--muted); line-height: 1.6; }
+.spam-toolbar .btn { flex: none; }
+.spam-score { color: var(--red-2); }
+@media (max-width: 640px) { .spam-toolbar { flex-direction: column; align-items: stretch; } }

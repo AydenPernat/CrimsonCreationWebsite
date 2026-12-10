@@ -8,7 +8,7 @@
     <title>Client Portal | Crimson Creations</title>
     <meta name="description" content="The Crimson Creations client portal for checking website project progress.">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=31">
+    <link rel="stylesheet" href="style.css?v=32">
     <meta name="robots" content="noindex, nofollow">
 </head>
 
@@ -424,6 +424,11 @@
                                     <button class="request-tab is-active" type="button" role="tab" aria-selected="true" data-request-tab="pending">Pending <span data-request-count="pending">0</span></button>
                                     <button class="request-tab" type="button" role="tab" aria-selected="false" data-request-tab="confirmed">Confirmed <span data-request-count="confirmed">0</span></button>
                                     <button class="request-tab" type="button" role="tab" aria-selected="false" data-request-tab="completed">Completed <span data-request-count="completed">0</span></button>
+                                    <button class="request-tab request-tab-spam" type="button" role="tab" aria-selected="false" data-request-tab="spam">Spam <span data-request-count="spam">0</span></button>
+                                </div>
+                                <div class="spam-toolbar" id="spam-toolbar" hidden>
+                                    <p>Messages the spam filter caught. Each one deletes itself 30 days after it arrived. Use <strong>Not spam</strong> to move a real request into Pending.</p>
+                                    <button class="btn btn-secondary" type="button" id="spam-clear-all">Delete all spam</button>
                                 </div>
                                 <div class="field request-search-field">
                                     <label for="request-search">Search current requests</label>
@@ -484,7 +489,7 @@
             <a class="footer-unsubscribe" href="/unsubscribe">Unsubscribe from newsletter</a>
         </div>
     </footer>
-<script src="script.js?v=57"></script>
+<script src="script.js?v=58"></script>
 <script src="enhancements.js?v=14" defer></script>
 <script src="logo-upload.js?v=2" defer></script>
     <script src="portal-tools.js?v=1"></script>

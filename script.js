@@ -1859,7 +1859,10 @@ const workspaceStatUpdates = document.querySelector('[data-workspace-stat-update
 const workspaceStatNext = document.querySelector('[data-workspace-stat-next]');
 const activeProjectsLabel = document.querySelector('[data-active-projects]');
 let contactRequests = [];
+let spamRequests = [];
 let activeRequestStatus = 'pending';
+const spamToolbar = document.getElementById('spam-toolbar');
+const spamClearAll = document.getElementById('spam-clear-all');
 
 function requestValue(value) {
     return String(value || '').trim();
@@ -1873,13 +1876,15 @@ function formatRequestDate(value, includeTime = true) {
 function renderContactRequests() {
     if (!requestList) return;
     const query = requestValue(requestSearch?.value).toLowerCase();
-    const statusCounts = { pending: 0, confirmed: 0, completed: 0 };
+    const statusCounts = { pending: 0, confirmed: 0, completed: 0, spam: spamRequests.length };
     contactRequests.forEach(request => {
         if (statusCounts[request.status] !== undefined) statusCounts[request.status] += 1;
     });
     requestCounts.forEach(count => {
         count.textContent = String(statusCounts[count.dataset.requestCount] || 0);
     });
+    if (spamToolbar) spamToolbar.hidden = activeRequestStatus !== 'spam';
+    if (activeRequestStatus === 'spam') { renderSpamRequests(query); return; }
     const visibleRequests = contactRequests
         .filter(request => request.status === activeRequestStatus)
         .filter(request => `${request.name} ${request.business} ${request.email}`.toLowerCase().includes(query));
@@ -1994,6 +1999,88 @@ function renderContactRequests() {
     requestEmpty.textContent = query ? 'No matching requests in this tab.' : 'No requests in this tab yet.';
 }
 
+// Spam tab: what the contact-form filter caught. The server deletes each one 30 days after it arrived.
+function renderSpamRequests(query) {
+    const visible = spamRequests.filter(request => `${request.name} ${request.business} ${request.email} ${request.details}`.toLowerCase().includes(query));
+    requestList.replaceChildren();
+    visible.forEach(request => {
+        const item = document.createElement('details');
+        item.className = 'request-item spam-item';
+        const summary = document.createElement('summary');
+        const summaryName = document.createElement('strong');
+        summaryName.textContent = request.name || request.email || 'Unnamed message';
+        const score = document.createElement('span');
+        score.className = 'request-summary-progress spam-score';
+        score.textContent = `Spam score ${Number(request.spamScore || 0)}`;
+        const summaryDate = document.createElement('time');
+        summaryDate.dateTime = request.createdAt || '';
+        summaryDate.textContent = formatRequestDate(request.createdAt);
+        const deleteButton = document.createElement('button');
+        deleteButton.className = 'request-delete-button';
+        deleteButton.type = 'button';
+        deleteButton.title = 'Delete now';
+        deleteButton.setAttribute('aria-label', `Delete spam from ${request.name || request.email}`);
+        deleteButton.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
+        deleteButton.addEventListener('click', async event => {
+            event.preventDefault();
+            event.stopPropagation();
+            try {
+                await apiRequest(`/api/contact-requests/${encodeURIComponent(request.id)}`, { method: 'DELETE' });
+                await loadContactRequests();
+            } catch (error) { requestEmpty.textContent = error.message; requestEmpty.hidden = false; }
+        });
+        summary.append(summaryName, score, summaryDate, deleteButton);
+        const details = document.createElement('div');
+        details.className = 'request-item-details';
+        [
+            ['Why it was flagged', (request.spamReasons || []).join(', ')],
+            ['Deletes itself', request.expiresAt ? formatRequestDate(request.expiresAt, false) : ''],
+            ['Email', request.email],
+            ['Business', request.business],
+            ['Phone', request.phone],
+            ['Budget', request.budget],
+            ['Pages', request.pages],
+            ['Message', request.details]
+        ].filter(([, value]) => requestValue(value)).forEach(([label, value]) => {
+            const field = document.createElement('p');
+            const fieldLabel = document.createElement('strong');
+            fieldLabel.textContent = `${label}: `;
+            field.append(fieldLabel, document.createTextNode(requestValue(value)));
+            details.append(field);
+        });
+        const restoreButton = document.createElement('button');
+        restoreButton.className = 'btn btn-secondary request-status-button';
+        restoreButton.type = 'button';
+        restoreButton.textContent = 'Not spam: move to Pending';
+        restoreButton.addEventListener('click', async event => {
+            event.preventDefault();
+            restoreButton.disabled = true;
+            try {
+                await apiRequest(`/api/spam-requests/${encodeURIComponent(request.id)}/restore`, { method: 'POST' });
+                await loadContactRequests();
+            } catch (error) { restoreButton.disabled = false; requestEmpty.textContent = error.message; requestEmpty.hidden = false; }
+        });
+        details.append(restoreButton);
+        item.append(summary, details);
+        requestList.append(item);
+    });
+    requestEmpty.hidden = visible.length !== 0;
+    requestEmpty.textContent = query ? 'No matching spam.' : 'No spam right now.';
+    if (spamClearAll) spamClearAll.disabled = spamRequests.length === 0;
+}
+
+spamClearAll?.addEventListener('click', async () => {
+    if (!await showSiteDialog({
+        title: 'Delete all spam?',
+        message: `This permanently removes ${spamRequests.length} spam message${spamRequests.length === 1 ? '' : 's'}.`,
+        confirmLabel: 'Delete all spam'
+    })) return;
+    try {
+        await apiRequest('/api/spam-requests', { method: 'DELETE' });
+        await loadContactRequests();
+    } catch (error) { requestEmpty.textContent = error.message; requestEmpty.hidden = false; }
+});
+
 function renderWorkspaceUpdates(requests) {
     if (!workspaceUpdates) return;
     workspaceUpdates.hidden = !currentSession;
@@ -2079,6 +2166,7 @@ async function loadContactRequests() {
     try {
         const result = await apiRequest('/api/contact-requests');
         contactRequests = Array.isArray(result.requests) ? result.requests : [];
+        spamRequests = Array.isArray(result.spam) ? result.spam : [];
         renderContactRequests();
     } catch { /* The empty state remains visible if the queue is unavailable. */ }
 }
