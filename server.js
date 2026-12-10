@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const { scoreContactRequest } = require('./spam-filter.cjs');
 
 try {
     fs.readFileSync(path.join(__dirname, '.env'), 'utf8').split(/\r?\n/).forEach(line => {
@@ -702,6 +703,8 @@ api('post', '/api/contact', async (request, response) => {
     if (!name || !business || !details || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return response.status(400).json({ error: 'Add your name, business, valid email, and project details.' });
     }
+    // Suspected spam is still emailed, tagged "[Spam?]" so a Gmail filter can file it, but kept out of the dashboard.
+    const verdict = !isRevision && !signedInAccount ? scoreContactRequest(body) : { spam: false, score: 0, reasons: [] };
     const key = request.ip || 'unknown';
     const now = Date.now();
     for (const [ip, times] of contactAttempts) if (times.every(time => now - time >= 60 * 60 * 1000)) contactAttempts.delete(ip);
@@ -732,7 +735,8 @@ api('post', '/api/contact', async (request, response) => {
         createdAt: new Date().toISOString()
     };
     if (isRevision) revisionAccount.revisions = revisionBalance(revisionAccount) - 1;
-    data.contactRequests.push(contactRequest);
+    if (verdict.spam) data.spamRequests = [{ ...contactRequest, spamScore: verdict.score, spamReasons: verdict.reasons }, ...(data.spamRequests || [])].slice(0, 100);
+    else data.contactRequests.push(contactRequest);
     writeData(data);
     const revisionResult = isRevision ? { revisions: revisionAccount.revisions } : {};
     const recipient = configuredAdminEmails[0];
@@ -740,6 +744,7 @@ api('post', '/api/contact', async (request, response) => {
         return response.status(202).json({ success: true, message: 'Your request was saved. Email notifications are not configured yet.', ...revisionResult });
     }
     const text = [
+        ...(verdict.spam ? [`Spam check: ${verdict.score} points (${verdict.reasons.join(', ')})`, ''] : []),
         `Name: ${contactRequest.name}`,
         `Request: ${isRevision ? 'Use one revision round' : 'New website'}`,
         `Business: ${contactRequest.business}`,
@@ -764,7 +769,7 @@ api('post', '/api/contact', async (request, response) => {
                 from: process.env.RESEND_FROM_EMAIL,
                 to: [recipient],
                 reply_to: contactRequest.email,
-                subject: `${isRevision ? 'Revision request' : 'New website request'} from ${contactRequest.name}`,
+                subject: `${verdict.spam ? '[Spam?] ' : ''}${isRevision ? 'Revision request' : 'New website request'} from ${contactRequest.name}`,
                 text,
                 html
             })

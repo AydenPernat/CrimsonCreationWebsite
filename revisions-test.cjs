@@ -100,7 +100,7 @@ test('revision permissions, balances, redemption, retries, and account summaries
     const data = { accounts: [owner, client], projects: [], admins: [], comments: {}, ratings: {},
         contactRequests: [request('website-done','completed','website'), request('revision-done','completed','revision'), request('active','confirmed','website')],
         sessions: [owner, client].map((item,index) => ({ accountId:item.id, tokenHash:hash(index ? clientToken : ownerToken), tabHash:hash(tab), expiresAt:Date.now()+600000 })) };
-    for (const file of ['server.js','data-store.cjs','account-tools.cjs','social-auth.cjs']) fs.copyFileSync(path.join(__dirname,file),path.join(dir,file));
+    for (const file of ['server.js','data-store.cjs','account-tools.cjs','social-auth.cjs','spam-filter.cjs']) fs.copyFileSync(path.join(__dirname,file),path.join(dir,file));
     fs.writeFileSync(path.join(dir,'data.json'),JSON.stringify(data));
     const child = spawn(process.execPath,[path.join(dir,'server.js')],{cwd:dir,env:{...process.env,PORT:String(port),DATABASE_URL:'',RENDER:'',CRIMSON_ADMIN_EMAILS:owner.email,RESEND_API_KEY:'',RESEND_FROM_EMAIL:''},stdio:['ignore','pipe','pipe']});
     let stderr = '';

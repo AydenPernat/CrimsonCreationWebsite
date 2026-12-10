@@ -1152,6 +1152,8 @@ function updateWebsiteCount(count) {
     document.querySelectorAll('[data-counter-key="websites"]').forEach(counter => {
         const websiteCount = displayedWebsiteCount(count);
         counter.dataset.counter = String(websiteCount);
+        const badge = counter.closest('.website-count-badge');
+        if (badge) badge.hidden = websiteCount === 0; // "0 websites made" hurts more than it helps
         if (websiteCounterReady) animateCounter(counter, websiteCount);
     });
     scheduleWebsiteCounters();
@@ -1231,10 +1233,12 @@ function renderAdminProjects() {
     workCards = [...document.querySelectorAll('[data-work-card]')];
     if (workResults) workResults.textContent = `${workCards.length} project${workCards.length === 1 ? '' : 's'}`;
     if (workEmpty) {
-        workEmpty.textContent = projectLoadFailed
-            ? 'Projects are temporarily unavailable. Start the site server and refresh to load the portfolio.'
-            : 'No projects have been published yet. Check back soon.';
+        if (projectLoadFailed) workEmpty.textContent = 'Projects are temporarily unavailable. Please refresh or try again shortly.';
+        else workEmpty.innerHTML = 'The first finished sites are on their way. <a href="contact.html">Want yours to be one of them?</a>';
         workEmpty.hidden = workCards.length !== 0;
+        // A search box over zero projects just looks empty, so hide it until there is work to search.
+        const toolbar = document.querySelector('.work-toolbar');
+        if (toolbar) toolbar.hidden = workCards.length === 0 && !(workSearch && workSearch.value);
     }
 }
 
@@ -2290,3 +2294,100 @@ if (unsubscribeForm) {
         }
     });
 }
+
+/* Footer ember signature: embers rise through the footer while it is on screen. */
+(() => {
+    const canvas = document.querySelector('.footer-embers');
+    if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const g = canvas.getContext('2d');
+    let embers = [];
+    let visible = false;
+    let frame = 0;
+    const size = () => { const d = window.devicePixelRatio || 1; canvas.width = canvas.clientWidth * d; canvas.height = canvas.clientHeight * d; };
+    const spawn = () => ({ x: Math.random() * canvas.width, y: canvas.height + 10, vy: .4 + Math.random() * 1.4, vx: (Math.random() - .5) * .5, r: Math.random() * 2.2 + .6, life: 1, decay: .002 + Math.random() * .004 });
+    const tick = () => {
+        if (!visible) { frame = 0; return; }
+        const d = window.devicePixelRatio || 1;
+        if (embers.length < 90) embers.push(spawn());
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        embers = embers.filter(p => p.life > 0 && p.y > -10);
+        g.shadowColor = '#e1061b';
+        g.shadowBlur = 8 * d;
+        for (const p of embers) {
+            p.y -= p.vy * d; p.x += p.vx + Math.sin(p.y * .01) * .3; p.life -= p.decay;
+            g.globalAlpha = Math.max(0, p.life) * .9;
+            g.fillStyle = p.life > .6 ? '#ff7a3c' : '#e1061b';
+            g.beginPath(); g.arc(p.x, p.y, p.r * d, 0, 6.28); g.fill();
+        }
+        frame = requestAnimationFrame(tick);
+    };
+    size();
+    window.addEventListener('resize', size);
+    new IntersectionObserver(entries => {
+        visible = entries[0].isIntersecting;
+        if (visible && !frame) { size(); frame = requestAnimationFrame(tick); }
+    }).observe(canvas);
+})();
+
+
+/* Footer year stays current. */
+document.querySelectorAll('[data-year]').forEach(year => { year.textContent = String(new Date().getFullYear()); });
+
+/* Home "watch it build": the section pins while scrolling and a website assembles itself.
+   Each piece has data-b="start end kind [outStart outEnd]" in 0..1 of the scroll. Nothing fades:
+   outlines draw, fills wipe in from the left, small pieces pop, the address types out. */
+(() => {
+    const section = document.querySelector('.build-scroll');
+    if (!section) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const steps = [...section.querySelectorAll('.build-steps li')];
+    const bar = section.querySelector('.build-progress span');
+    const browser = section.querySelector('.build-browser');
+    const pieces = [...section.querySelectorAll('[data-b]')].map(element => {
+        const [start, end, kind, outStart, outEnd] = element.dataset.b.split(' ');
+        if (kind === 'draw') { element.style.strokeDasharray = '1 1'; }
+        return { element, start: +start, end: +end, kind, outStart: outStart ? +outStart : null, outEnd: outEnd ? +outEnd : null, text: element.dataset.text || '' };
+    });
+    const clamp = value => Math.min(1, Math.max(0, value));
+    const local = (p, a, b) => clamp((p - a) / (b - a));
+    const easeOut = t => 1 - Math.pow(1 - t, 3);
+    const overshoot = t => t === 0 ? 0 : 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+    let last = -1;
+    const render = progress => {
+        if (Math.abs(progress - last) < 0.0005) return;
+        last = progress;
+        for (const piece of pieces) {
+            const t = local(progress, piece.start, piece.end);
+            const style = piece.element.style;
+            if (piece.kind === 'draw') {
+                const out = piece.outStart === null ? 0 : local(progress, piece.outStart, piece.outEnd);
+                style.strokeDashoffset = out > 0 ? String(-easeOut(out)) : String(1 - easeOut(t));
+            } else if (piece.kind === 'grow') {
+                style.transform = `scaleX(${easeOut(t)})`;
+            } else if (piece.kind === 'pop') {
+                style.transform = `scale(${overshoot(t)})`;
+            } else if (piece.kind === 'type') {
+                piece.element.textContent = piece.text.slice(0, Math.round(t * piece.text.length));
+            }
+        }
+        const active = progress < 0.33 ? 0 : progress < 0.68 ? 1 : 2;
+        steps.forEach((step, index) => {
+            step.classList.toggle('is-active', index === active);
+            step.classList.toggle('is-done', index < active);
+        });
+        if (bar) bar.style.transform = `scaleX(${progress})`;
+        browser?.classList.toggle('is-live', progress >= 0.95);
+    };
+    if (reduce) { render(1); return; }
+    let queued = false;
+    const update = () => {
+        queued = false;
+        const rect = section.getBoundingClientRect();
+        const travel = rect.height - window.innerHeight;
+        render(travel > 0 ? clamp((-rect.top / travel) / 0.92) : 1);
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    update();
+})();

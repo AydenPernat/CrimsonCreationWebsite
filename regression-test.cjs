@@ -199,3 +199,20 @@ test('quick touch swipes survive pointercancel, viewport resize, and a second fi
     fire('touchend', { changedTouches: [finger(90, 100)] });
     assert.deepEqual(arcs.at(-1), [90, 100]);
 });
+
+test('contact spam filter blocks pasted bot, pitch and gibberish requests but keeps real briefs', () => {
+    const { scoreContactRequest } = require('./spam-filter.cjs');
+    const spam = [
+        { name: 'StevenKep', business: 'StevenKep', budget: '122145', details: 'Jfeuwgduwefhw fuhefyugewfhqwyfuewu uwqduiqwhfqefhwduhwfe uwhidwdfefue crimsoncreations.dev' },
+        { name: 'Smith', business: 'Smith', budget: '124341', details: "Hi,\n\nI was looking at your website and wanted to ask you something before going further: do you work with people outside your country? I put together a 20-second check that tells you if your business qualifies for the platform 40,000+ companies use to hire and pay people abroad:\n\nhttps://staffingcircle.club/\n\nNo sign-up, no email asked." },
+        { name: 'Joanna Riggs', business: 'Joanna Riggs', details: "Hi,\n\nI was looking over crimsoncreations.dev and wanted to reach out.\n\nWe help brands and businesses quickly tell their story through short promotional videos for websites and social media.\n\nI can show you some previous videos we've done if you'd like samples. Our videos start from just $195 for a 30 second video." }
+    ];
+    for (const request of spam) assert.equal(scoreContactRequest(request).spam, true, request.name);
+    const real = [
+        { name: 'Test', business: 'Test', details: 'Test request' },
+        { name: 'Maria Lopez', business: 'Lopez Bakery', budget: '$1,500', pages: '4', details: 'I own a small bakery and want a website with our menu, hours, photos and an order form. I saw your work on bluebirdcafe.com and liked it. Communication with customers is important to us.' },
+        { name: 'Dan', business: 'Dan', budget: '2000', details: 'Need a portfolio site for my photography business, about 5 pages, launching in March.' },
+        { name: 'Priya Shah', business: 'Shah Consulting', details: 'Could you rebuild our website? We would like better SEO and a contact form. Our current site is crimsoncreations-inspired but outdated.' }
+    ];
+    for (const request of real) assert.equal(scoreContactRequest(request).spam, false, `${request.name}: ${scoreContactRequest(request).reasons.join(', ')}`);
+});

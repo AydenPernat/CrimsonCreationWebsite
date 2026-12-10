@@ -38,8 +38,10 @@
         const amount = Number(params.get('estimate'));
         if (Number.isFinite(amount) && amount >= 0 && amount <= 1000000) {
             if (params.has('pages')) contact.elements.pages.value = String(Math.min(30, Math.max(1, Number(params.get('pages')) || 1)));
-            contact.elements.budget.value = `${currency(amount)} planning estimate`;
-            contact.elements.details.value = `Project: ${(params.get('tier') || 'Website').slice(0, 100)}\nFeatures: ${(params.get('features') || 'Base scope').slice(0, 500)}\n\nMy project goals: `;
+            const budgetChoice = amount < 800 ? 'Under $800' : amount <= 1100 ? '$800 - $1,100' : amount <= 1600 ? '$1,100 - $1,600' : '$1,600+';
+            const budgetRadio = contact.querySelector(`input[name="budget"][value="${budgetChoice}"]`);
+            if (budgetRadio) budgetRadio.checked = true;
+            contact.elements.details.value = `Estimate: ${currency(amount)}\nProject: ${(params.get('tier') || 'Website').slice(0, 100)}\nFeatures: ${(params.get('features') || 'Base scope').slice(0, 500)}\n\nMy project goals: `;
             try {
                 const saved = JSON.parse(sessionStorage.getItem('crimson_estimate_description') || 'null');
                 sessionStorage.removeItem('crimson_estimate_description');

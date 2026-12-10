@@ -10,7 +10,7 @@
     <title>Contact | Crimson Creations</title>
     <meta name="description" content="Request a custom website from Crimson Creations. Share your goals, style, and timeline in a simple form.">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=26">
+    <link rel="stylesheet" href="style.css?v=31">
     <link rel="canonical" href="https://www.crimsoncreations.dev/contact">
 </head>
 
@@ -35,8 +35,8 @@
         <section class="page-hero">
             <div class="page-banner reveal-on-scroll">
                 <p class="section-eyebrow">Contact</p>
-                <h1 class="page-title">Tell us what you want your website to do.</h1>
-                <p>Share your business, your style, and what you need from the site. The more detail you give us, the easier it is to shape the right layout and request flow.</p>
+                <h1 class="page-title">Tell me what you want your website to do.</h1>
+                <p>Share your business, your style, and what you need from the site. The more detail you give me, the easier it is to shape the right layout and request flow.</p>
             </div>
         </section>
 
@@ -46,7 +46,7 @@
                     <div class="contact-card reveal-on-scroll">
                         <p class="eyebrow">Direct contact</p>
                         <h2 class="section-title" style="font-size: 2rem;">Let's build something sharp.</h2>
-                        <p>We keep the process straightforward: you send the details, we shape the structure, and we turn it into a polished website.</p>
+                        <p>I keep the process straightforward: you send the details, I shape the structure, and I turn it into a polished website.</p>
                         <div class="contact-list">
                             <div class="contact-item">
                                 <span class="label">Request process</span>
@@ -65,6 +65,7 @@
 
                     <div class="contact-card reveal-on-scroll">
                         <p class="eyebrow">What to include</p>
+                        <p class="guidance-note">Optional. Anything you write here is sent along with your request.</p>
                         <div class="guidance-tabs" role="tablist" aria-label="Project guidance">
                             <button class="guidance-tab is-active" type="button" role="tab" aria-selected="true" data-guidance="goal">Goal</button>
                             <button class="guidance-tab" type="button" role="tab" aria-selected="false" data-guidance="style">Style</button>
@@ -110,10 +111,16 @@
                                 <label for="customer-phone">Phone</label>
                                 <input id="customer-phone" name="phone" type="tel" maxlength="80" autocomplete="tel" placeholder="Phone">
                             </div>
-                            <div class="field">
-                                <label for="customer-budget">Budget range</label>
-                                <input id="customer-budget" name="budget" type="text" maxlength="120" autocomplete="off" placeholder="Budget range">
-                            </div>
+                            <fieldset class="field full budget-field">
+                                <legend>Budget range</legend>
+                                <div class="budget-chips">
+                                    <label><input type="radio" name="budget" value="Under $800"><span>Under $800</span></label>
+                                    <label><input type="radio" name="budget" value="$800 - $1,100"><span>$800 &ndash; $1,100</span></label>
+                                    <label><input type="radio" name="budget" value="$1,100 - $1,600"><span>$1,100 &ndash; $1,600</span></label>
+                                    <label><input type="radio" name="budget" value="$1,600+"><span>$1,600+</span></label>
+                                    <label><input type="radio" name="budget" value="Not sure yet"><span>Not sure yet</span></label>
+                                </div>
+                            </fieldset>
                             <div class="field">
                                 <label for="customer-pages">Pages needed</label>
                                 <input id="customer-pages" name="pages" type="text" maxlength="300" autocomplete="off" placeholder="Pages needed">
@@ -137,6 +144,13 @@
     </main>
 
     <footer class="footer">
+        <canvas class="footer-embers" aria-hidden="true"></canvas>
+        <a class="cc-sig" href="#estimate-form" aria-label="Start a project with Crimson Creations">
+            <img class="cc-sig-dragon" src="img/crimson-dragon.png" alt="" width="96" height="96" loading="lazy">
+            <div class="cc-sig-name">CRIMSON <span>CREATIONS</span></div>
+            <div class="cc-sig-tag">Crafting Worlds, Igniting Imaginations</div>
+            <span class="cc-sig-cta">Start a project <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+        </a>
         <div class="footer-grid">
             <div>
                 <a class="brand" href="index.html"><span class="brand-mark"><img src="img/crimson-logo.jpg" alt=""></span><span>Crimson</span> Creations</a>
@@ -149,7 +163,6 @@
                     <a href="projects.html">Projects</a>
                     <a href="about.html">About</a>
                     <a href="contact.html">Contact</a>
-                    <a href="/unsubscribe">Unsubscribe from newsletter</a>
                 </div>
             </div>
             <div>
@@ -163,7 +176,7 @@
             </div>
             <div>
                 <h4>Follow up</h4>
-                <p>If you already know the kind of website you want, save the details above and we'll help shape the next steps.</p>
+                <p>If you already know the kind of website you want, save the details above and I'll help shape the next steps.</p>
                 <div class="social-links">
                     <a href="portal.html" aria-label="Open the client portal"><i class="fa-solid fa-arrow-right"></i></a>
                     <a href="index.html" aria-label="Return to home"><i class="fa-solid fa-house"></i></a>
@@ -172,11 +185,12 @@
         </div>
         <p class="footer-disclaimer">Crimson Creations (.dev) is an independent web design &amp; software engineering studio. Not affiliated with any gaming or content creation teams.</p>
         <div class="footer-bottom">
-            <span>(c) 2026 Crimson Creations. All rights reserved.</span>
+            <span>&copy; <span data-year>2026</span> Crimson Creations. All rights reserved.</span>
+            <a class="footer-unsubscribe" href="/unsubscribe">Unsubscribe from newsletter</a>
         </div>
     </footer>
-<script src="script.js?v=55"></script>
-<script src="enhancements.js?v=13" defer></script>
+<script src="script.js?v=57"></script>
+<script src="enhancements.js?v=14" defer></script>
 </body>
 
 </html>

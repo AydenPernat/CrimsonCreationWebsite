@@ -21,13 +21,14 @@ const data = {
     sessions: [{ accountId: 'subscriber', tokenHash: crypto.createHash('sha256').update('subscriber-session').digest('hex'), expiresAt: Date.now() + 60000 }, { accountId: 'owner', tokenHash: crypto.createHash('sha256').update(sessionToken).digest('hex'), expiresAt: Date.now() + 60000 }]
 };
 for (const file of fs.readdirSync(__dirname)) {
-    if (['server.js', 'data-store.cjs', 'account-tools.cjs', 'social-auth.cjs', 'sitemap.xml'].includes(file) || file.endsWith('.html') || ['style.css', 'script.js', 'success.js', 'portal-tools.js', 'enhancements.js', 'logo-upload.js'].includes(file)) {
+    if (['server.js', 'data-store.cjs', 'account-tools.cjs', 'social-auth.cjs', 'spam-filter.cjs', 'sitemap.xml'].includes(file) || file.endsWith('.html') || ['style.css', 'script.js', 'success.js', 'portal-tools.js', 'enhancements.js', 'logo-upload.js'].includes(file)) {
         fs.copyFileSync(path.join(__dirname, file), path.join(testDir, file));
     }
 }
 fs.mkdirSync(path.join(testDir, 'img'));
 fs.copyFileSync(path.join(__dirname, 'img', 'crimson-logo.jpg'), path.join(testDir, 'img', 'crimson-logo.jpg'));
 fs.copyFileSync(path.join(__dirname, 'img', 'Favicon.png'), path.join(testDir, 'img', 'Favicon.png'));
+fs.copyFileSync(path.join(__dirname, 'img', 'crimson-dragon.png'), path.join(testDir, 'img', 'crimson-dragon.png'));
 for (const session of data.sessions) session.tabHash = crypto.createHash('sha256').update(testTab).digest('hex');
 data.accounts[0].oauthGoogleId = 'legacy-google-account';
 data.accounts[1].oauthGithubId = 'social-account';
