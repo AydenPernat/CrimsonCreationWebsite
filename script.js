@@ -1164,7 +1164,7 @@ async function loadProjectsFromServer() {
         const result = await apiRequest('/api/projects');
         projectCache = Array.isArray(result.projects) ? result.projects : [];
         projectLoadFailed = false;
-        updateWebsiteCount(result.websiteCount ?? projectCache.filter(project => project.projectType !== 'game').length);
+        updateWebsiteCount(result.websiteCount ?? projectCache.length);
         renderAdminProjects();
         updateProjectGridLayout();
         bindProjectCards();

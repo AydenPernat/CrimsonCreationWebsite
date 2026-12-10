@@ -358,7 +358,7 @@ api('get', '/api/projects', (_request, response) => {
         const ratings = Object.values(data.ratings[project.id] || {});
         return { ...project, rating: ratings.length ? ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length : 0, ratingCount: ratings.length };
     });
-    response.json({ projects, websiteCount: projects.filter(project => project.projectType !== 'game').length });
+    response.json({ projects, websiteCount: projects.length });
 });
 
 api('get', '/api/projects/:id/feedback', (request, response) => {
