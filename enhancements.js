@@ -6,7 +6,7 @@
             const pageInput = document.getElementById('estimate-pages');
             const pages = Math.min(30, Math.max(1, Math.round(Number(pageInput.value) || 1)));
             pageInput.value = String(pages);
-            const base = pages <= 3 ? 800 : pages <= 6 ? 1100 : 1600 + Math.max(0, pages - 7) * 150;
+            const base = pages <= 1 ? 300 : pages <= 6 ? 1100 : 1600 + Math.max(0, pages - 7) * 150;
             document.getElementById('estimate-scope').textContent = `${pages} page${pages === 1 ? '' : 's'}: from ${currency(base)}`;
             const selected = [...estimator.querySelectorAll('input:checked')];
             const total = base + selected.reduce((sum, input) => sum + Number(input.value), 0);
@@ -38,7 +38,7 @@
         const amount = Number(params.get('estimate'));
         if (Number.isFinite(amount) && amount >= 0 && amount <= 1000000) {
             if (params.has('pages')) contact.elements.pages.value = String(Math.min(30, Math.max(1, Number(params.get('pages')) || 1)));
-            const budgetChoice = amount < 800 ? 'Under $800' : amount <= 1100 ? '$800 - $1,100' : amount <= 1600 ? '$1,100 - $1,600' : '$1,600+';
+            const budgetChoice = amount <= 1100 ? '$300 - $1,100' : amount <= 1600 ? '$1,100 - $1,600' : '$1,600+';
             const budgetRadio = contact.querySelector(`input[name="budget"][value="${budgetChoice}"]`);
             if (budgetRadio) budgetRadio.checked = true;
             contact.elements.details.value = `Estimate: ${currency(amount)}\nProject: ${(params.get('tier') || 'Website').slice(0, 100)}\nFeatures: ${(params.get('features') || 'Base scope').slice(0, 500)}\n\nMy project goals: `;
